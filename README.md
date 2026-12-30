@@ -1,6 +1,6 @@
 # EduReg AI Advisor
 
-EduReg is a web app for questions about Pakistan's higher-education regulations. It uses a React/Vite frontend, a Django API, MySQL, Gemini, and a local ChromaDB knowledge base.
+EduReg is a web app for questions about Pakistan's higher-education regulations. It uses a React/Vite frontend, a Django API, MySQL, Groq, and a local ChromaDB knowledge base.
 
 ## Run locally on Windows
 
@@ -18,7 +18,7 @@ CREATE DATABASE edureg_ai CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    notepad .env
    ```
 
-   Add your MySQL password and `GEMINI_API_KEY`, then save the file.
+   Add your MySQL password and `GROQ_API_KEY`, then save the file.
 
 2. Install and start the API:
 
@@ -49,9 +49,11 @@ Before starting the API, download the knowledge-base release from [EduReg AI kno
 
 The knowledge-base folder is large local data and is excluded from Git. If it was already tracked, remove it from Git once with `git rm -r --cached "Knowledge base(ChromaDB)"`; this keeps the local files.
 
+The API warms up the local embedding model and ChromaDB when `runserver` starts (`RAG_WARMUP=true`). Model loading uses the local Hugging Face cache only by default (`EMBEDDING_MODEL_LOCAL_FILES_ONLY=true`), preventing repeated network retries. The first startup can take a little while as the model initializes. If the model is not cached, stop the server, set `EMBEDDING_MODEL_LOCAL_FILES_ONLY=false` while internet access is available so it can download once, then set it back to `true`. Groq is a remote API and is used when a question is asked; network or provider rate limits can still temporarily prevent answers even when local startup warm-up succeeds.
+
 ### How question answering works
 
-When a user asks a question, the Django API finds relevant passages in the local ChromaDB knowledge base and sends the question and retrieved context to Gemini. Gemini generates an answer grounded in that context. Configure `GEMINI_API_KEY` in `server/.env` as described above; the API needs network access to send requests to Gemini. For a quick local setup without MySQL, set `USE_SQLITE=true` in the environment before starting Django.
+When a user asks a question, the Django API finds relevant passages in the local ChromaDB knowledge base and sends the question and retrieved context to Groq. The assistant checks that the passages cover the question and compares apparent conflicts by regulator, scope, and effective period. It reports unresolved conflicts rather than claiming an online check or guessing which rule is current, while still answering supported parts. Groq generates an answer grounded in that context. Configure `GROQ_API_KEY` in `server/.env` as described above; the API needs network access to send requests to Groq. The default Groq model is configurable with `GROQ_MODEL`. For a quick local setup without MySQL, set `USE_SQLITE=true` in the environment before starting Django.
 
 ## Hosting
 
